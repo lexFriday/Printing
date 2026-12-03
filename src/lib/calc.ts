@@ -35,16 +35,21 @@ export interface FixedInput {
   adjustment_amount?: number;
 }
 
+export function roundCurrency(value: number | string): number {
+  return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+}
+
 export function computeLine(input: SqftInput | FixedInput) {
   const adjustment = input.adjustment_amount || 0;
   if (input.pricing_mode === "sqft") {
     const sqft = computeSqft(input.width || 0, input.height || 0, input.unit_of_measure);
-    const unitPrice = sqft * (input.rate_per_sqft || 0);
-    const lineTotal = unitPrice * (input.quantity || 0) + adjustment;
+    const unitPrice = roundCurrency(sqft * (input.rate_per_sqft || 0));
+    const lineTotal = roundCurrency(unitPrice * (input.quantity || 0) + adjustment);
     return { computed_sqft: sqft, unit_price: unitPrice, line_total: lineTotal };
   }
-  const lineTotal = (input.unit_price || 0) * (input.quantity || 0) + adjustment;
-  return { computed_sqft: null, unit_price: input.unit_price || 0, line_total: lineTotal };
+  const unitPrice = roundCurrency(input.unit_price || 0);
+  const lineTotal = roundCurrency(unitPrice * (input.quantity || 0) + adjustment);
+  return { computed_sqft: null, unit_price: unitPrice, line_total: lineTotal };
 }
 
 export function receivableStatus(
@@ -71,12 +76,12 @@ export function computeMaterialAmount(quantity: number | string, unitCost: numbe
 }
 
 export function computeInclusiveVat(total: number | string) {
-  const vatableSales = Number(total || 0);
-  const vat = vatableSales * 0.12;
+  const vatableSales = roundCurrency(total);
+  const vat = roundCurrency(vatableSales * 0.12);
   return {
     vatableSales,
     vat,
-    grossTotal: vatableSales + vat,
+    grossTotal: roundCurrency(vatableSales + vat),
   };
 }
 

@@ -342,9 +342,13 @@ function SignBox({
 }) {
   return (
     <div>
-      <div className="flex h-10 items-end justify-center pb-1">
+      <div className="pointer-events-none relative z-10 -mb-3 flex h-14 items-end justify-center">
         {signatureUrl ? (
-          <img src={signatureUrl} alt="" className="max-h-9 max-w-[90%] object-contain" />
+          <img
+            src={signatureUrl}
+            alt=""
+            className="max-h-14 max-w-full object-contain mix-blend-multiply"
+          />
         ) : null}
       </div>
       <div className="border-t border-black pt-1 font-bold">{label}</div>

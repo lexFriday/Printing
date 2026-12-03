@@ -34,6 +34,11 @@ export function AppUpdateBanner() {
         setAuthLoop(true);
       }
 
+      if (import.meta.env.DEV) {
+        setUpdateVersion(null);
+        return;
+      }
+
       const stored = getStoredAppVersion();
       const remote = await fetchRemoteAppVersion();
       const targetVersion = remote || APP_VERSION;
@@ -114,7 +119,7 @@ export function AppUpdateBanner() {
             <span className="font-semibold">
               {authLoop
                 ? "Sign-in session loop detected — clean cache reset required"
-                : `Update available (${updateVersion || APP_VERSION})`}
+                : `Update available with bug fixes (${updateVersion || APP_VERSION})`}
             </span>
             <span className="hidden sm:inline text-blue-100 ml-2">
               {authLoop

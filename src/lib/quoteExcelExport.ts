@@ -4,7 +4,7 @@ import ExcelJS from "exceljs";
 type NativeImageAnchor = ExcelJS.ImagePosition["tl"];
 import { COMPANY_PROFILE } from "./brand";
 import { fmtDate } from "./format";
-import { computeInclusiveVat } from "./calc";
+import { computeInclusiveVat, roundCurrency } from "./calc";
 
 export interface QuoteExcelLine {
   id?: string;
@@ -249,9 +249,9 @@ export async function buildQuoteWorkbook(data: QuoteExcelExportPayload): Promise
     (l) => !l.is_blank && l.description !== "[BLANK_LINE]" && l.description?.trim() !== "",
   );
 
-  const baseTotal = Number(data.subtotal || 0) + Number(data.adjustmentAmount || 0);
+  const baseTotal = roundCurrency(Number(data.subtotal || 0) + Number(data.adjustmentAmount || 0));
   const vat = computeInclusiveVat(baseTotal);
-  const totalAmount = isVatable ? vat.grossTotal : Number(data.totalAmount || baseTotal || 0);
+  const totalAmount = isVatable ? vat.grossTotal : roundCurrency(Number(data.totalAmount || baseTotal || 0));
 
   const wb = new ExcelJS.Workbook();
   wb.creator = COMPANY_PROFILE.name;
@@ -507,9 +507,10 @@ export async function buildQuoteWorkbook(data: QuoteExcelExportPayload): Promise
     const qty = Number(line.quantity || 0);
     const desc = (line.description || "").toUpperCase();
     const measurement = formatMeasurement(line).toUpperCase();
-    const unitPrice =
-      line.quantity > 0 ? Number(line.line_total || 0) / qty : Number(line.unit_price || 0);
-    const lineTotal = Number(line.line_total || 0);
+    const unitPrice = roundCurrency(
+      line.quantity > 0 ? Number(line.line_total || 0) / qty : Number(line.unit_price || 0),
+    );
+    const lineTotal = roundCurrency(Number(line.line_total || 0));
 
     // Cell A: Item #
     const cellA = ws.getCell(`A${currentRow}`);
@@ -626,7 +627,7 @@ export async function buildQuoteWorkbook(data: QuoteExcelExportPayload): Promise
   subLabel.alignment = { vertical: "middle", horizontal: "right" };
 
   const subVal = ws.getCell(`F${nextRow}`);
-  subVal.value = Number(data.subtotal || 0);
+  subVal.value = roundCurrency(Number(data.subtotal || 0));
   subVal.numFmt = "#,##0.00";
   subVal.font = { name: "Arial", size: 10, bold: true };
   subVal.alignment = { vertical: "middle", horizontal: "right" };
@@ -756,22 +757,23 @@ export async function buildQuoteWorkbook(data: QuoteExcelExportPayload): Promise
           extension: sigData.extension,
         });
 
-        // Proportional fit: max 140w x 42h, NEVER stretched
-        const sigFit = fitDimensions(sigData.width, sigData.height, 140, 42);
+        // Proportional fit: max 175w x 56h, NEVER stretched
+        const sigFit = fitDimensions(sigData.width, sigData.height, 175, 56);
 
-        // Center inside Columns A-C (total width COL_WIDTHS_PX[0]+[1]+[2])
-        const colsACWidthPx = COL_WIDTHS_PX[0] + COL_WIDTHS_PX[1] + COL_WIDTHS_PX[2];
-        const sigLeftPx = Math.max(0, colsACWidthPx / 2 - sigFit.width / 2);
+        // Center over Columns A-B where the signer's name sits
+        const colsABWidthPx = COL_WIDTHS_PX[0] + COL_WIDTHS_PX[1];
+        const sigLeftPx = Math.max(0, colsABWidthPx / 2 - sigFit.width / 2);
         const sigAnchor = getAnchorFromPixelX(sigLeftPx);
 
-        sigSpaceHeight = Math.max(36, Math.round(sigFit.height * 0.75 + 10));
+        sigSpaceHeight = Math.max(44, Math.round(sigFit.height * 0.75 + 4));
+        const sigRowOffsetPx = Math.max(0, Math.round(sigSpaceHeight / 0.75 - sigFit.height + 16));
 
         ws.addImage(sigImgId, {
           tl: {
             nativeCol: sigAnchor.nativeCol,
             nativeColOff: sigAnchor.nativeColOff,
             nativeRow: sigSpaceRow - 1,
-            nativeRowOff: 45000,
+            nativeRowOff: sigRowOffsetPx * 9525,
           } as unknown as NativeImageAnchor,
           ext: { width: sigFit.width, height: sigFit.height },
           editAs: "oneCell",

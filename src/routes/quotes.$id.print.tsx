@@ -619,9 +619,13 @@ function SignatureBlock({
   return (
     <div className="min-h-24">
       <div className="font-bold uppercase tracking-normal">{label}</div>
-      <div className="mt-4 flex h-10 w-40 items-end">
+      <div className="pointer-events-none relative z-10 mt-1 -mb-4 flex h-16 w-40 items-end justify-center">
         {signatureUrl ? (
-          <img src={signatureUrl} alt="" className="max-h-10 max-w-40 object-contain" />
+          <img
+            src={signatureUrl}
+            alt=""
+            className="max-h-16 max-w-44 object-contain mix-blend-multiply"
+          />
         ) : null}
       </div>
       <div className="w-40 border-t border-black pt-1" />
@@ -846,21 +850,38 @@ async function drawQuotePdf(pdf: JsPDF, data: QuotePdfData, includeReferenceImag
     pdf.setFontSize(9);
     pdf.setFont("helvetica", "bold");
     pdf.text(label.toUpperCase(), x, y);
-    if (signatureUrl) {
-      try {
-        const signature = await imageToDataUrl(signatureUrl);
-        pdf.addImage(signature, "PNG", x, y + 10, 105, 28);
-      } catch {
-        // Keep the signature line even if the image fails to load.
-      }
-    }
     pdf.line(x, y + 46, x + 130, y + 46);
     pdf.text(name.toUpperCase(), x, y + 58);
     pdf.setFont("helvetica", "normal");
     helper.forEach((line, index) => {
       pdf.text(line.toUpperCase(), x, y + 70 + index * 12);
     });
+    if (signatureUrl) {
+      try {
+        const signature = await imageToDataUrl(signatureUrl);
+        const dims = await getImageSize(signature);
+        const maxW = 140;
+        const maxH = 46;
+        const scale = Math.min(maxW / Math.max(dims.width, 1), maxH / Math.max(dims.height, 1), 1);
+        const drawW = dims.width > 0 ? dims.width * scale : 125;
+        const drawH = dims.height > 0 ? dims.height * scale : 38;
+        const sigX = x + (130 - drawW) / 2;
+        const sigY = y + 55 - drawH;
+        pdf.addImage(signature, "PNG", sigX, sigY, drawW, drawH);
+      } catch {
+        // Keep the signature line even if the image fails to load.
+      }
+    }
   }
+}
+
+async function getImageSize(dataUrl: string): Promise<{ width: number; height: number }> {
+  return await new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => resolve({ width: 105, height: 28 });
+    img.src = dataUrl;
+  });
 }
 
 async function imageToDataUrl(src: string) {

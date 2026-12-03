@@ -29,7 +29,7 @@ export interface SalesInvoiceExcelInput {
 export interface DeliveryReceiptExcelInput {
   jobNumber: string;
   quoteNumber?: string | null;
-  date: string;
+  date: string | Date;
   customerName: string;
   customerAddress?: string | null;
   customerTin?: string | null;
@@ -74,7 +74,8 @@ function upper(value?: string | null): string {
 }
 
 function downloadWorkbookBuffer(buffer: ArrayBuffer | Uint8Array, fileName: string) {
-  const blob = new Blob([buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer)], {
+  const bytes = buffer instanceof Uint8Array ? new Uint8Array(buffer) : new Uint8Array(buffer);
+  const blob = new Blob([bytes.buffer as ArrayBuffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   const url = URL.createObjectURL(blob);
@@ -114,7 +115,7 @@ export async function downloadSalesInvoiceExcel(input: SalesInvoiceExcelInput) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Sales Invoice", {
     pageSetup: {
-      paperSize: 1,
+      paperSize: 1 as ExcelJS.PaperSize,
       orientation: "portrait",
       fitToPage: false,
       scale: 100,
@@ -273,7 +274,7 @@ export async function downloadDeliveryReceiptExcel(input: DeliveryReceiptExcelIn
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Delivery Receipt", {
     pageSetup: {
-      paperSize: 6, // Statement: 5.5in x 8.5in
+      paperSize: 6 as ExcelJS.PaperSize, // Statement: 5.5in x 8.5in
       orientation: "portrait",
       fitToPage: false,
       scale: 100,
