@@ -31,6 +31,9 @@ export async function uploadQuoteReferenceImage({
     .upload(storagePath, file, { contentType: file.type, upsert: false });
   if (uploadError) throw uploadError;
 
+  const resolvedUploader =
+    uploadedBy ?? (await supabase.auth.getUser()).data.user?.id ?? null;
+
   const { error: insertError } = await supabase.from("quote_attachments").insert({
     quotation_id: quotationId,
     quote_line_item_id: quoteLineItemId,
@@ -38,7 +41,7 @@ export async function uploadQuoteReferenceImage({
     file_name: file.name,
     file_type: file.type,
     file_size: file.size,
-    uploaded_by: uploadedBy ?? null,
+    uploaded_by: resolvedUploader,
   });
   if (insertError) throw insertError;
 }

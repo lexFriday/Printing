@@ -92,6 +92,13 @@
       "when": 1795516971057,
       "tag": "0012_grant_all_owners_public_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796352300000,
+      "tag": "0013_fix_quote_attachments_rls",
+      "breakpoints": true
     }
   ]
 }
