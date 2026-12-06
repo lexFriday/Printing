@@ -99,6 +99,13 @@
       "when": 1796352300000,
       "tag": "0013_fix_quote_attachments_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796559411490,
+      "tag": "0014_fix_quote_attachments_rls",
+      "breakpoints": true
     }
   ]
 }

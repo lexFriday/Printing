@@ -450,18 +450,18 @@ function NewQuote() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) throw new Error("Sign in to sync this draft.");
     const draft = buildDraft();
-    const row = { id: serverDraftIdRef.current, user_id: auth.user.id, workflow: "quotation", payload: draft as unknown as Json, customer_id: draft.customerId, project_name: draft.projectName || null, version: serverDraftVersionRef.current, deleted_at: null };
+    const row = { id: serverDraftIdRef.current, user_id: auth.user.id, workflow: "quotation", payload: draft as unknown as NonNullable<Json>, customer_id: draft.customerId, project_name: draft.projectName || null, version: serverDraftVersionRef.current, deleted_at: null };
     if (serverDraftVersionRef.current === 1) {
       const { error } = await supabase.from("workflow_drafts").upsert(row);
       if (error) throw error;
     } else {
-      const { data, error } = await supabase.from("workflow_drafts").update({ payload: draft as unknown as Json, customer_id: draft.customerId, project_name: draft.projectName || null, version: serverDraftVersionRef.current + 1, updated_at: new Date().toISOString() }).eq("id", serverDraftIdRef.current).eq("version", serverDraftVersionRef.current).select("id").maybeSingle();
+      const { data, error } = await supabase.from("workflow_drafts").update({ payload: draft as unknown as NonNullable<Json>, customer_id: draft.customerId, project_name: draft.projectName || null, version: serverDraftVersionRef.current + 1, updated_at: new Date().toISOString() }).eq("id", serverDraftIdRef.current).eq("version", serverDraftVersionRef.current).select("id").maybeSingle();
       if (error) throw error;
       if (!data) {
         const latest = await supabase.from("workflow_drafts").select("version").eq("id", serverDraftIdRef.current).maybeSingle();
         if (latest.error || !latest.data) throw new Error("This draft changed in another tab. Choose which copy to keep.");
         serverDraftVersionRef.current = latest.data.version;
-        const retry = await supabase.from("workflow_drafts").update({ payload: draft as unknown as Json, customer_id: draft.customerId, project_name: draft.projectName || null, version: latest.data.version + 1, updated_at: new Date().toISOString() }).eq("id", serverDraftIdRef.current).select("id").maybeSingle();
+        const retry = await supabase.from("workflow_drafts").update({ payload: draft as unknown as NonNullable<Json>, customer_id: draft.customerId, project_name: draft.projectName || null, version: latest.data.version + 1, updated_at: new Date().toISOString() }).eq("id", serverDraftIdRef.current).select("id").maybeSingle();
         if (retry.error || !retry.data) throw new Error("This draft changed again. Please retry once.");
       }
     }
