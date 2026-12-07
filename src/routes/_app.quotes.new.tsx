@@ -38,10 +38,11 @@ import {
   type QuoteDraftState,
 } from "@/lib/quoteDraftRecovery";
 import {
-  quoteReferenceImageTypes,
-  uploadQuoteReferenceImage,
-  validateQuoteReferenceImage,
-} from "@/lib/quoteReferenceImages";
+  appendPendingReferenceImages,
+  LineReferenceImagePicker,
+  type PendingReferenceImage,
+} from "@/components/LineReferenceImagePicker";
+import { uploadQuoteReferenceImage } from "@/lib/quoteReferenceImages";
 
 export const Route = createFileRoute("/_app/quotes/new")({
   head: () => ({ meta: [{ title: "New quote — AutoMate PH" }] }),
@@ -67,8 +68,7 @@ interface LineDraft {
   show_adjustment: boolean;
   no_charge?: boolean;
   is_blank?: boolean;
-  reference_file?: File | null;
-  reference_preview_url?: string | null;
+  reference_files?: PendingReferenceImage[];
   pricing_basis: "manual" | "per_sheet";
   pages_per_copy: string;
   sheets_per_copy: string;
@@ -241,19 +241,18 @@ function NewQuote() {
     });
   }
 
-  function setLineReferenceImage(i: number, file: File | undefined) {
-    if (!file) return;
-    const validationError = validateQuoteReferenceImage(file);
-    if (validationError) {
-      toast.error(validationError);
-      return;
-    }
-    const previousPreview = lines[i]?.reference_preview_url;
-    if (previousPreview) URL.revokeObjectURL(previousPreview);
-    updateLine(i, {
-      reference_file: file,
-      reference_preview_url: URL.createObjectURL(file),
-    });
+  function addLineReferenceImages(i: number, files: FileList | null) {
+    const next = appendPendingReferenceImages(lines[i]?.reference_files, files, (msg) =>
+      toast.error(msg),
+    );
+    updateLine(i, { reference_files: next });
+  }
+
+  function removeLineReferenceImage(i: number, imageId: string) {
+    const current = lines[i]?.reference_files ?? [];
+    const target = current.find((img) => img.id === imageId);
+    if (target) URL.revokeObjectURL(target.previewUrl);
+    updateLine(i, { reference_files: current.filter((img) => img.id !== imageId) });
   }
 
   function applyTemplate(i: number, template: ItemTemplate) {
@@ -436,7 +435,7 @@ function NewQuote() {
       terms,
     remarks,
     noChargeReason,
-    lines: lines.map(({ reference_file, reference_preview_url, ...line }) => line),
+    lines: lines.map(({ reference_files, ...line }) => line),
     };
   }
 
@@ -576,15 +575,16 @@ function NewQuote() {
       );
       const imageUploads = lines.flatMap((line, idx) => {
         const lineId = savedIdsByOrder.get(idx);
-        if (!line.reference_file || !lineId) return [];
-        return [
+        const pending = line.reference_files ?? [];
+        if (pending.length === 0 || !lineId) return [];
+        return pending.map((img) =>
           uploadQuoteReferenceImage({
             quotationId: quote.id,
             quoteLineItemId: lineId,
-            file: line.reference_file,
+            file: img.file,
             uploadedBy: user?.id,
           }),
-        ];
+        );
       });
       if (imageUploads.length > 0) {
         const uploadResults = await Promise.allSettled(imageUploads);
@@ -1170,14 +1170,10 @@ function NewQuote() {
                     )}
 
                     <LineReferenceImagePicker
-                      fileName={l.reference_file?.name ?? null}
-                      previewUrl={l.reference_preview_url ?? null}
+                      images={l.reference_files ?? []}
                       disabled={!canWrite}
-                      onPick={(file) => setLineReferenceImage(i, file)}
-                      onRemove={() => {
-                        if (l.reference_preview_url) URL.revokeObjectURL(l.reference_preview_url);
-                        updateLine(i, { reference_file: null, reference_preview_url: null });
-                      }}
+                      onAddFiles={(files) => addLineReferenceImages(i, files)}
+                      onRemoveImage={(imageId) => removeLineReferenceImage(i, imageId)}
                     />
                   </div>
 
@@ -1378,102 +1374,6 @@ function TermsField({
           placeholder="Type custom terms"
           disabled={disabled}
         />
-      ) : null}
-    </div>
-  );
-}
-
-function LineReferenceImagePicker({
-  fileName,
-  previewUrl,
-  disabled,
-  onPick,
-  onRemove,
-}: {
-  fileName: string | null;
-  previewUrl: string | null;
-  disabled: boolean;
-  onPick: (file: File | undefined) => void;
-  onRemove: () => void;
-}) {
-  const [showImagePicker, setShowImagePicker] = useState(Boolean(fileName || previewUrl));
-
-  if (!showImagePicker && !fileName && !previewUrl) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="px-0 text-muted-foreground"
-        onClick={() => setShowImagePicker(true)}
-        disabled={disabled}
-      >
-        <Upload className="h-4 w-4" /> Add reference image
-      </Button>
-    );
-  }
-
-  return (
-    <div className="rounded-md border border-dashed bg-background p-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">Item reference image</p>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {fileName ?? "Optional. This appears in the measurement cell on print/PDF."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {fileName ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onRemove();
-                setShowImagePicker(false);
-              }}
-              disabled={disabled}
-            >
-              Remove
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => setShowImagePicker(false)}
-              disabled={disabled}
-            >
-              Close
-            </Button>
-          )}
-          <label className="inline-flex">
-            <Input
-              className="sr-only"
-              type="file"
-              accept={quoteReferenceImageTypes.join(",")}
-              disabled={disabled}
-              onChange={(event) => {
-                onPick(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-            <span className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-accent hover:text-accent-foreground">
-              <Upload className="h-3.5 w-3.5" />
-              {fileName ? "Change image" : "Add image"}
-            </span>
-          </label>
-        </div>
-      </div>
-      {previewUrl ? (
-        <div className="mt-3 w-52 max-w-full overflow-hidden rounded border bg-muted/20">
-          <img
-            src={previewUrl}
-            alt={fileName ?? "Item reference"}
-            className="h-28 w-full object-contain"
-          />
-        </div>
       ) : null}
     </div>
   );
