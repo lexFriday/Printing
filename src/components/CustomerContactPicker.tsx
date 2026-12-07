@@ -138,7 +138,7 @@ export function CustomerContactPicker({
   }
 
   return (
-    <div className={compact ? "space-y-1" : "space-y-2"}>
+    <div className={compact ? "min-w-0 space-y-1" : "min-w-0 space-y-2"}>
       <div className={compact ? "flex h-5 items-center justify-between gap-3 leading-5" : "flex items-center justify-between gap-3"}>
         <Label htmlFor="customer-contact">Primary contact</Label>
         {canWrite && !disabled ? (
@@ -153,8 +153,8 @@ export function CustomerContactPicker({
           </Button>
         ) : null}
       </div>
-      <div className={compact ? "grid gap-2 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-2"}>
-        <div className="space-y-1">
+      <div className={compact ? "grid min-w-0 gap-2 sm:grid-cols-2" : "grid min-w-0 gap-3 sm:grid-cols-2"}>
+        <div className="min-w-0 space-y-1">
           {!compact ? <Label htmlFor="customer-contact">Contact name</Label> : null}
           <select
             id="customer-contact"
@@ -165,7 +165,7 @@ export function CustomerContactPicker({
               setQuotePhone(contact?.phone ?? "");
               onChange(contact);
             }}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="border-input bg-background h-10 w-full min-w-0 max-w-full truncate rounded-md border px-3 text-base sm:text-sm"
           >
             <option value="">Select contact</option>
             {(contacts.data ?? []).map((contact) => (
@@ -175,7 +175,7 @@ export function CustomerContactPicker({
             ))}
           </select>
         </div>
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           {!compact ? <Label htmlFor="customer-contact-phone">Phone number</Label> : null}
           <Input
             id="customer-contact-phone"
