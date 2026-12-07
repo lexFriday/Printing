@@ -718,12 +718,12 @@ function EditQuote() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-        <div className="space-y-3">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className="min-w-0 space-y-3">
           <Card className="min-w-0 space-y-4 rounded-xl border-primary/10 p-4 shadow-sm">
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <StepBadge>1</StepBadge>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-semibold">Customer and tax details</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Pick the customer once. TIN and address stay on the customer record.
@@ -731,7 +731,7 @@ function EditQuote() {
               </div>
             </div>
             <div className="grid min-w-0 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>Customer *</Label>
                 <CustomerPicker
                   value={customerId}
@@ -747,7 +747,7 @@ function EditQuote() {
                 value={formatTin(selectedCustomer.data?.tin_number)}
                 fallback={customerId ? "No TIN saved" : "Select a customer"}
               />
-              <div className="space-y-2 md:col-span-2">
+              <div className="min-w-0 space-y-2 md:col-span-2">
                 <CustomerContactPicker
                   customerId={customerId}
                   value={customerContact?.id ?? null}
@@ -761,7 +761,7 @@ function EditQuote() {
                 value={selectedCustomer.data?.address}
                 fallback={customerId ? "No address saved" : "Select a customer"}
               />
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>Quote date</Label>
                 <Input
                   type="date"
@@ -770,7 +770,7 @@ function EditQuote() {
                   disabled={locked || !canWrite}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>VAT mode</Label>
                 <Select
                   value={taxType}
@@ -793,9 +793,9 @@ function EditQuote() {
           </Card>
 
           <Card className="min-w-0 space-y-4 rounded-xl border-primary/10 p-4 shadow-sm">
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <StepBadge>2</StepBadge>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-semibold">Sales details</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Set the project, agent, and terms before pricing the line items.
@@ -803,7 +803,7 @@ function EditQuote() {
               </div>
             </div>
             <div className="grid min-w-0 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>Project name *</Label>
                 <Input
                   value={projectName}
@@ -811,7 +811,7 @@ function EditQuote() {
                   disabled={locked || !canWrite}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <Label>Sales Agent</Label>
                 <SalesAgentPicker
                   value={salesAgent}
@@ -823,10 +823,10 @@ function EditQuote() {
                   }}
                 />
               </div>
-              <div className="space-y-2 md:col-span-2">
+              <div className="min-w-0 space-y-2 md:col-span-2">
                 <TermsField value={terms} onChange={setTerms} disabled={locked || !canWrite} />
               </div>
-              <div className="md:col-span-2">
+              <div className="min-w-0 md:col-span-2">
                 {showRemarks || remarks.trim() ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
@@ -889,7 +889,7 @@ function EditQuote() {
               </Button>
             </div>
 
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               {lines.map((line, i) => {
                 const result = computed(line);
                 return (
@@ -928,11 +928,11 @@ function EditQuote() {
                     <div
                       className={
                         expandedLineIndex === i
-                          ? "rounded-lg bg-muted/20 px-3 py-3 ring-1 ring-primary/20 sm:px-4"
+                          ? "min-w-0 rounded-lg bg-muted/20 px-3 py-3 ring-1 ring-primary/20 sm:px-4"
                           : "hidden"
                       }
                     >
-                      <div className="mb-3 flex items-center justify-between gap-3">
+                      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                             Editing item {i + 1}

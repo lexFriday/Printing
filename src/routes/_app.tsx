@@ -38,7 +38,7 @@ function AppLayout() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen min-w-0 w-full bg-background">
+      <div className="flex min-h-screen min-w-0 w-full overflow-x-clip bg-background">
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b bg-card/85 px-3 backdrop-blur md:px-4">
