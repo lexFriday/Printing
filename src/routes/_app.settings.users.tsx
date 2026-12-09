@@ -512,16 +512,18 @@ function UsersPage() {
             )}
           />
         </div>
-        <div className="hidden min-w-0 max-h-[calc(100dvh-16rem)] max-w-full overscroll-contain overflow-auto md:block">
-          <Table className="w-full min-w-[760px] table-fixed">
+        <div className="hidden w-full min-w-0 md:block">
+          <Table className="w-full table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[14%]">Name</TableHead>
-                <TableHead className="w-[20%]">Email</TableHead>
-                <TableHead className="w-[28%]">Signature</TableHead>
-                <TableHead className="w-[15%]">Role</TableHead>
-                <TableHead className="w-[15%]">Status</TableHead>
-                <TableHead className="w-[8%] text-right">Added</TableHead>
+                <TableHead className={canManage ? "w-[22%]" : "w-[32%]"}>Name</TableHead>
+                <TableHead className={canManage ? "w-[20%]" : "w-[26%]"}>Email</TableHead>
+                <TableHead className={canManage ? "w-[24%]" : "w-[30%]"}>Signature</TableHead>
+                {canManage ? <TableHead className="w-[13%]">Role</TableHead> : null}
+                {canManage ? <TableHead className="w-[11%]">Status</TableHead> : null}
+                <TableHead className={canManage ? "w-[10%] text-right" : "w-[12%] text-right"}>
+                  Added
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -553,19 +555,19 @@ function UsersPage() {
                       {user.email ?? "—"}
                     </TableCell>
                     <TableCell className="min-w-0">
-                      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 overflow-hidden">
-                        <div className="flex h-10 w-20 items-center justify-center rounded border bg-muted/20">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="flex h-9 w-16 shrink-0 items-center justify-center rounded border bg-muted/20">
                           {user.signature_url ? (
                             <img
                               src={user.signature_preview_url ?? user.signature_url}
                               alt=""
-                              className="max-h-8 max-w-[4.5rem] object-contain"
+                              className="max-h-7 max-w-[3.5rem] object-contain"
                             />
                           ) : (
                             <span className="text-xs text-muted-foreground">None</span>
                           )}
                         </div>
-                        <label className="inline-flex max-w-full">
+                        <label className="inline-flex shrink-0">
                           <Input
                             className="sr-only"
                             type="file"
@@ -576,8 +578,8 @@ function UsersPage() {
                               event.target.value = "";
                             }}
                           />
-                          <span className="inline-flex h-9 max-w-full cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-3 text-sm font-medium shadow-xs hover:bg-accent hover:text-accent-foreground">
-                            <Upload className="h-4 w-4" />
+                          <span className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-accent hover:text-accent-foreground">
+                            <Upload className="h-3.5 w-3.5" />
                             {user.signature_url ? "Replace" : "Upload"}
                           </span>
                         </label>
@@ -586,12 +588,12 @@ function UsersPage() {
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                             onClick={() => setRemoveTarget(user)}
                             disabled={updateSignature.isPending}
                             aria-label={`Remove signature for ${user.display_name ?? user.email}`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         ) : null}
                       </div>
@@ -636,7 +638,7 @@ function UsersPage() {
                         </SelectContent>
                       </Select>
                     </TableCell> : null}
-                    <TableCell className="text-right text-sm text-muted-foreground">
+                    <TableCell className="whitespace-nowrap text-right text-sm text-muted-foreground">
                       {fmtDate(user.created_at)}
                     </TableCell>
                   </TableRow>
