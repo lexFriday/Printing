@@ -42,6 +42,7 @@ export interface QuoteExcelExportPayload {
   terms?: string | null;
   remarks?: string | null;
   salesAgent?: string | null;
+  salesAgentRole?: string | null;
   subtotal: number;
   adjustmentAmount?: number;
   totalAmount: number;
@@ -820,7 +821,7 @@ export async function buildQuoteWorkbook(data: QuoteExcelExportPayload): Promise
   // Signer titles/subtitles row
   const sigTitleRow = nextRow;
   ws.getRow(sigTitleRow).height = 16;
-  ws.getCell(`A${sigTitleRow}`).value = "SALES REPRESENTATIVE";
+  ws.getCell(`A${sigTitleRow}`).value = (data.salesAgentRole || "Sales Representative").toUpperCase();
   ws.getCell(`A${sigTitleRow}`).font = { name: "Arial", size: 9, bold: false };
 
   ws.getCell(`D${sigTitleRow}`).value = (data.customerName || "Customer").toUpperCase();

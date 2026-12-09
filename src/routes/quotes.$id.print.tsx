@@ -56,6 +56,7 @@ type QuotePdfData = {
   taxType: "vatable" | "non_vat";
   projectName: string;
   approvedByName: string | null;
+  approvedByRole?: string | null;
   approvedBySignatureUrl: string | null;
   terms: string | null;
   remarks: string | null;
@@ -104,6 +105,7 @@ function PrintQuotePage() {
         .single();
       if (error) throw error;
       let draftSignatureUrl: string | null = null;
+      let salesAgentRole: string | null = null;
       const signatureUserId = data.status === "draft" ? data.sales_agent_user_id : null;
       if (signatureUserId) {
         const { data: profile } = await supabase
@@ -112,6 +114,14 @@ function PrintQuotePage() {
           .eq("id", signatureUserId)
           .maybeSingle();
         draftSignatureUrl = await signedSignatureUrl(profile?.signature_url);
+      }
+      if (data.sales_agent_user_id) {
+        const { data: signerRole } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", data.sales_agent_user_id)
+          .maybeSingle();
+        salesAgentRole = signerRole?.role ?? null;
       }
       const finalizedSignatureUrl =
         data.status === "draft" ? null : await signedSignatureUrl(data.sales_agent_signature_url_snapshot);
@@ -137,7 +147,13 @@ function PrintQuotePage() {
         }),
       );
 
-      return { ...data, draftSignatureUrl, finalizedSignatureUrl, attachments: signedAttachments };
+      return {
+        ...data,
+        draftSignatureUrl,
+        finalizedSignatureUrl,
+        salesAgentRole,
+        attachments: signedAttachments,
+      };
     },
   });
 
@@ -223,6 +239,7 @@ function PrintQuotePage() {
         taxType: quote.data.tax_type ?? "non_vat",
         projectName: quote.data.project_name,
         approvedByName: quote.data.sales_agent,
+        approvedByRole: quote.data.salesAgentRole,
         approvedBySignatureUrl,
         terms: quote.data.terms,
         remarks: quote.data.remarks,
@@ -366,6 +383,7 @@ function PrintQuotePage() {
           <SignatureBlock
             label="Approved By:"
             name={quote.data.sales_agent || "Sales representative"}
+            helper={quote.data.salesAgentRole}
             signatureUrl={approvedBySignatureUrl}
           />
           <SignatureBlock
@@ -455,6 +473,7 @@ function PrintShell({
         terms: pdfData.terms,
         remarks: pdfData.remarks,
         salesAgent: pdfData.approvedByName,
+        salesAgentRole: pdfData.approvedByRole,
         subtotal: pdfData.subtotal,
         adjustmentAmount: pdfData.adjustmentAmount,
         totalAmount: pdfData.totalAmount,
@@ -805,7 +824,7 @@ async function drawQuotePdf(pdf: JsPDF, data: QuotePdfData, includeReferenceImag
     margin,
     "Approved By:",
     data.approvedByName || "Sales representative",
-    [],
+    data.approvedByRole ? [data.approvedByRole] : [],
     data.approvedBySignatureUrl,
   );
   await drawSignature(
