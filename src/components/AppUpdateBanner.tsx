@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { RefreshCw, Sparkles, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
   fetchRemoteAppVersion,
   getStoredAppVersion,
   isAuthLoopDetected,
+  markCurrentAppVersionApplied,
 } from "@/lib/appVersion";
 
 export function AppUpdateBanner() {
@@ -22,6 +24,50 @@ export function AppUpdateBanner() {
   const [modalOpen, setModalOpen] = useState(false);
   const [authLoop, setAuthLoop] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const checkState = useCallback(async (forcePrompt = false) => {
+    if (typeof window === "undefined") return;
+    if (isAuthLoopDetected()) {
+      setAuthLoop(true);
+    }
+
+    if (import.meta.env.DEV) {
+      setUpdateVersion(null);
+      setModalOpen(false);
+      return;
+    }
+
+    const stored = getStoredAppVersion();
+    const remote = await fetchRemoteAppVersion();
+    const targetVersion = remote || APP_VERSION;
+    const hasNewRemote = Boolean(remote && remote !== APP_VERSION);
+
+    if (remote && remote === APP_VERSION) {
+      markCurrentAppVersionApplied(APP_VERSION);
+    }
+
+    if (hasNewRemote || !stored || stored !== targetVersion) {
+      setUpdateVersion(targetVersion);
+      if (hasNewRemote || forcePrompt) {
+        let alreadyDismissed = false;
+        try {
+          alreadyDismissed =
+            window.sessionStorage.getItem(`automate:update-dismissed:${targetVersion}`) === "1";
+        } catch {}
+        if (forcePrompt || !alreadyDismissed) {
+          setModalOpen(true);
+        }
+      }
+    } else {
+      setUpdateVersion(null);
+      setModalOpen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkState();
+  }, [checkState, pathname]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -37,42 +83,6 @@ export function AppUpdateBanner() {
         window.history.replaceState({}, "", nextUrl);
       }
     } catch {}
-
-    const checkState = async (forcePrompt = false) => {
-      if (isAuthLoopDetected()) {
-        setAuthLoop(true);
-      }
-
-      if (import.meta.env.DEV) {
-        setUpdateVersion(null);
-        setModalOpen(false);
-        return;
-      }
-
-      const stored = getStoredAppVersion();
-      const remote = await fetchRemoteAppVersion();
-      const targetVersion = remote || APP_VERSION;
-      const hasNewRemote = Boolean(remote && remote !== APP_VERSION);
-
-      if (hasNewRemote || !stored || stored !== targetVersion) {
-        setUpdateVersion(targetVersion);
-        if (hasNewRemote || forcePrompt) {
-          let alreadyDismissed = false;
-          try {
-            alreadyDismissed =
-              window.sessionStorage.getItem(`automate:update-dismissed:${targetVersion}`) === "1";
-          } catch {}
-          if (forcePrompt || !alreadyDismissed) {
-            setModalOpen(true);
-          }
-        }
-      } else {
-        setUpdateVersion(null);
-        setModalOpen(false);
-      }
-    };
-
-    void checkState();
 
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
@@ -97,9 +107,10 @@ export function AppUpdateBanner() {
 
     const interval = window.setInterval(() => {
       void checkState();
-    }, 15_000);
+    }, 10_000);
 
     window.addEventListener("focus", onVisibilityOrFocus);
+    window.addEventListener("pageshow", onVisibilityOrFocus);
     window.addEventListener("online", onOnline);
     window.addEventListener("vite:preloadError", onPreloadError);
     document.addEventListener("visibilitychange", onVisibilityOrFocus);
@@ -108,12 +119,13 @@ export function AppUpdateBanner() {
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", onVisibilityOrFocus);
+      window.removeEventListener("pageshow", onVisibilityOrFocus);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("vite:preloadError", onPreloadError);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
       window.removeEventListener("automate:auth-loop", onAuthLoopEvent);
     };
-  }, []);
+  }, [checkState]);
 
   if (!updateVersion && !authLoop) return null;
 
