@@ -40,10 +40,11 @@ export function AppUpdateBanner() {
 
     const stored = getStoredAppVersion();
     const remote = await fetchRemoteAppVersion();
-    const targetVersion = remote || APP_VERSION;
-    const hasNewRemote = Boolean(remote && remote !== APP_VERSION);
+    if (!remote) return;
+    const targetVersion = remote;
+    const hasNewRemote = remote !== APP_VERSION;
 
-    if (remote && remote === APP_VERSION) {
+    if (!hasNewRemote) {
       markCurrentAppVersionApplied(APP_VERSION);
     }
 
@@ -71,6 +72,15 @@ export function AppUpdateBanner() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    // Ensure no stale Service Worker can intercept /version.json
+    try {
+      if ("serviceWorker" in navigator && navigator.serviceWorker) {
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())));
+      }
+    } catch {}
 
     // Clean up cache-busting query params (_v, _cb) from the address bar after a hard reload
     try {
