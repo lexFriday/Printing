@@ -1503,7 +1503,6 @@ function Reports() {
       if (f.disbursement_category === "direct_materials" && !f.petty_cash_batch_id) {
         if (!f.supplier_name.trim())
           throw new Error("Company name is required for direct materials.");
-        if (!f.supplier_tin.trim()) throw new Error("TIN is required for direct materials.");
         if (!f.supplier_address.trim())
           throw new Error("Address is required for direct materials.");
       }
@@ -1671,7 +1670,6 @@ function Reports() {
       if (values.disbursement_category === "direct_materials" && !values.petty_cash_batch_id) {
         if (!values.supplier_name.trim())
           throw new Error("Company name is required for direct materials.");
-        if (!values.supplier_tin.trim()) throw new Error("TIN is required for direct materials.");
         if (!values.supplier_address.trim())
           throw new Error("Address is required for direct materials.");
       }
