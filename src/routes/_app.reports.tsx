@@ -69,6 +69,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
+  Trash2,
   Truck,
   Upload,
   Wrench,
@@ -7787,6 +7788,9 @@ function GeneralExpenseStepperForm({
     remarks: "",
     payment_proof_file: null as File | null,
   });
+  const [extraItems, setExtraItems] = useState<
+    Array<{ id: string; description: string; quantity: string; unit_of_measure: string; unit_cost: string }>
+  >([]);
   const jobOrders = useQuery({
     queryKey: ["general-expense-stepper-job-orders"],
     queryFn: async () => {
@@ -7851,8 +7855,14 @@ function GeneralExpenseStepperForm({
     toast.success("Supplier added and selected.");
   };
   const material = f.disbursement_category === "direct_materials";
+  const extraMaterialAmount = material
+    ? extraItems.reduce(
+        (sum, item) => sum + computeMaterialAmount(item.quantity, item.unit_cost),
+        0,
+      )
+    : 0;
   const baseAmount = material
-    ? computeMaterialAmount(f.quantity, f.unit_cost)
+    ? computeMaterialAmount(f.quantity, f.unit_cost) + extraMaterialAmount
     : Number(f.amount || 0);
   const taxAmount =
     taxMode === "vat_included"
@@ -7916,6 +7926,18 @@ function GeneralExpenseStepperForm({
     if (material && !f.unit_of_measure.trim()) return toast.error("Unit is required");
     if (material && Number(f.unit_cost) <= 0)
       return toast.error("Unit cost must be greater than zero");
+    if (material && extraItems.length > 0) {
+      for (let idx = 0; idx < extraItems.length; idx++) {
+        const item = extraItems[idx];
+        const label = `Item ${idx + 2}`;
+        if (!item.description.trim()) return toast.error(`${label}: Description is required`);
+        if (Number(item.quantity) <= 0)
+          return toast.error(`${label}: Quantity must be greater than zero`);
+        if (!item.unit_of_measure.trim()) return toast.error(`${label}: Unit is required`);
+        if (Number(item.unit_cost) <= 0)
+          return toast.error(`${label}: Unit cost must be greater than zero`);
+      }
+    }
     if (amount <= 0) return toast.error("Amount must be greater than zero");
     if (material && !f.supplier_name.trim())
       return toast.error("Company name is required for materials");
@@ -7936,6 +7958,23 @@ function GeneralExpenseStepperForm({
       if (allocatedAmount - amount > 0.009)
         return toast.error(`Job Order shares cannot exceed ${peso(amount)}`);
     }
+    const hasExtraMaterialItems = material && extraItems.length > 0;
+    const combinedDescription = hasExtraMaterialItems
+      ? [
+          {
+            description: f.description,
+            quantity: f.quantity,
+            unit_of_measure: f.unit_of_measure,
+            unit_cost: f.unit_cost,
+          },
+          ...extraItems,
+        ]
+          .map(
+            (item) =>
+              `${item.description.trim()} (${item.quantity} ${item.unit_of_measure.trim()} @ ${peso(Number(item.unit_cost))})`,
+          )
+          .join("; ")
+      : f.description;
     onSubmit({
       job_order_id: f.allocation_mode === "single" ? f.job_order_id : null,
       petty_cash_batch_id: null,
@@ -7947,10 +7986,10 @@ function GeneralExpenseStepperForm({
       disbursement_category: f.disbursement_category,
       disbursement_subcategory: f.disbursement_subcategory,
       supplier_name: f.supplier_name,
-      description: f.description,
-      quantity: material ? Number(f.quantity) : null,
-      unit_of_measure: material ? f.unit_of_measure : "",
-      unit_cost: material ? Number(f.unit_cost) : null,
+      description: combinedDescription,
+      quantity: material && !hasExtraMaterialItems ? Number(f.quantity) : null,
+      unit_of_measure: material && !hasExtraMaterialItems ? f.unit_of_measure : "",
+      unit_cost: material && !hasExtraMaterialItems ? Number(f.unit_cost) : null,
       amount,
       tax_amount: taxAmount,
       tax_type: taxMode === "none" ? "non_vat" : "vatable",
@@ -8469,10 +8508,141 @@ function GeneralExpenseStepperForm({
                     />
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Computed amount:{" "}
-                  <span className="font-medium text-foreground">{peso(amount)}</span>
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    {extraItems.length > 0 ? "Item 1 computed amount: " : "Computed amount: "}
+                    <span className="font-medium text-foreground">
+                      {peso(computeMaterialAmount(f.quantity, f.unit_cost))}
+                    </span>
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setExtraItems((current) => [
+                        ...current,
+                        {
+                          id: crypto.randomUUID(),
+                          description: "",
+                          quantity: "1",
+                          unit_of_measure: f.unit_of_measure || "pcs",
+                          unit_cost: "",
+                        },
+                      ])
+                    }
+                  >
+                    <Plus className="mr-1 h-4 w-4" />
+                    Add item
+                  </Button>
+                </div>
+                {extraItems.map((item, idx) => (
+                  <div key={item.id} className="space-y-3 rounded-lg border bg-muted/20 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Item {idx + 2}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                        onClick={() =>
+                          setExtraItems((current) => current.filter((entry) => entry.id !== item.id))
+                        }
+                      >
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        Remove
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Item description *</Label>
+                      <Input
+                        value={item.description}
+                        onChange={(event) =>
+                          setExtraItems((current) =>
+                            current.map((entry) =>
+                              entry.id === item.id
+                                ? { ...entry, description: event.target.value }
+                                : entry,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. Sintra board 3mm"
+                        required
+                      />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <div className="space-y-2">
+                        <Label>Quantity *</Label>
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={item.quantity}
+                          onChange={(event) =>
+                            setExtraItems((current) =>
+                              current.map((entry) =>
+                                entry.id === item.id
+                                  ? { ...entry, quantity: event.target.value }
+                                  : entry,
+                              ),
+                            )
+                          }
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Unit *</Label>
+                        <Input
+                          list="expense-unit-options"
+                          value={item.unit_of_measure}
+                          onChange={(event) =>
+                            setExtraItems((current) =>
+                              current.map((entry) =>
+                                entry.id === item.id
+                                  ? { ...entry, unit_of_measure: event.target.value }
+                                  : entry,
+                              ),
+                            )
+                          }
+                          placeholder="Choose or type a unit"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Unit cost *</Label>
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={item.unit_cost}
+                          onChange={(event) =>
+                            setExtraItems((current) =>
+                              current.map((entry) =>
+                                entry.id === item.id
+                                  ? { ...entry, unit_cost: event.target.value }
+                                  : entry,
+                              ),
+                            )
+                          }
+                          required
+                        />
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Item {idx + 2} computed amount:{" "}
+                      <span className="font-medium text-foreground">
+                        {peso(computeMaterialAmount(item.quantity, item.unit_cost))}
+                      </span>
+                    </p>
+                  </div>
+                ))}
+                {extraItems.length > 0 ? (
+                  <p className="text-sm font-medium text-foreground">
+                    Total computed amount ({extraItems.length + 1} items): {peso(amount)}
+                  </p>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>TIN <span className="font-normal text-muted-foreground">(optional)</span></Label>
