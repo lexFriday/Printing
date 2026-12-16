@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -99,6 +100,27 @@ function UsersPage() {
   const [nameDrafts, setNameDrafts] = useState<Record<string, string>>({});
   const [pendingRoles, setPendingRoles] = useState<Record<string, AppRole>>({});
   const [refuseTarget, setRefuseTarget] = useState<UserRow | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const changePassword = useMutation({
+    mutationFn: async () => {
+      if (newPassword.length < 6) {
+        throw new Error("Password must be at least 6 characters.");
+      }
+      if (newPassword !== confirmPassword) {
+        throw new Error("Passwords do not match.");
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Password updated.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   useEffect(
     () => () => {
@@ -647,6 +669,54 @@ function UsersPage() {
             </TableBody>
           </Table>
         </div>
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-4">
+          <h2 className="font-semibold">Change password</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Update the password for your signed-in account ({authUser?.email ?? "—"}).
+          </p>
+        </div>
+        <form
+          className="grid max-w-2xl gap-4 sm:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            changePassword.mutate();
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="account-new-password">New password</Label>
+            <Input
+              id="account-new-password"
+              type="password"
+              minLength={6}
+              required
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="At least 6 characters"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="account-confirm-password">Confirm password</Label>
+            <Input
+              id="account-confirm-password"
+              type="password"
+              minLength={6}
+              required
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              placeholder="Re-enter new password"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" disabled={changePassword.isPending}>
+              {changePassword.isPending ? "Updating..." : "Update password"}
+            </Button>
+          </div>
+        </form>
       </Card>
 
       <Dialog
