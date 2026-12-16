@@ -151,7 +151,7 @@ function UsersPage() {
         (profileRows ?? []).map(async (p) => ({
           ...p,
           signature_preview_url: await signedSignatureUrl(p.signature_url),
-          role: roleByUser.get(p.id) ?? null,
+          role: roleByUser.get(p.id) ?? (p.id === authUser?.id ? role : null),
         })),
       ) as Promise<UserRow[]>;
     },
