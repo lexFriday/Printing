@@ -425,6 +425,92 @@ function UsersPage() {
           </p>
         </div>
         <div className="md:hidden">
+          {!canManage && (users.data ?? []).length === 1 ? (
+            (() => {
+              const u = users.data![0];
+              return (
+                <div className="space-y-4 rounded-lg border bg-background p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{u.display_name || "Unnamed user"}</div>
+                      <div className="truncate text-xs text-muted-foreground">{u.email ?? "-"}</div>
+                    </div>
+                    <div className="shrink-0 text-right text-xs capitalize text-muted-foreground">
+                      <div>{u.role ?? "No role"}</div>
+                      <div>{u.status}</div>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5 border-t pt-3">
+                    <span className="text-xs font-medium text-muted-foreground">Display name</span>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={nameDrafts[u.id] ?? u.display_name ?? ""}
+                        onChange={(event) =>
+                          setNameDrafts((current) => ({ ...current, [u.id]: event.target.value }))
+                        }
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={updateName.isPending}
+                        onClick={() =>
+                          updateName.mutate({
+                            userId: u.id,
+                            displayName: nameDrafts[u.id] ?? u.display_name ?? "",
+                          })
+                        }
+                      >
+                        Save
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
+                    <div className="flex h-12 w-28 items-center justify-center rounded border bg-muted/20 px-2">
+                      {u.signature_url ? (
+                        <img
+                          src={u.signature_preview_url ?? u.signature_url}
+                          alt={`Signature for ${u.display_name ?? u.email ?? "user"}`}
+                          className="max-h-10 max-w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No signature</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex">
+                        <Input
+                          className="sr-only"
+                          type="file"
+                          accept={signatureTypes.join(",")}
+                          disabled={updateSignature.isPending}
+                          onChange={(event) => {
+                            void prepareSignature(u, event.target.files?.[0]);
+                            event.target.value = "";
+                          }}
+                        />
+                        <span className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-3 text-sm font-medium shadow-xs hover:bg-accent">
+                          <Upload className="h-4 w-4" />
+                          {u.signature_url ? "Replace" : "Upload"}
+                        </span>
+                      </label>
+                      {u.signature_url ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setRemoveTarget(u)}
+                          disabled={updateSignature.isPending}
+                          aria-label={`Remove signature for ${u.display_name ?? u.email}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
           <MobileCardList
             items={users.data ?? []}
             getKey={(u) => u.id}
@@ -434,14 +520,27 @@ function UsersPage() {
             getDetailTitle={(u) => u.display_name || u.email || "User"}
             getDetailSubtitle={(u) => u.email ?? undefined}
             renderSummary={(u) => (
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-medium">{u.display_name || "Unnamed user"}</div>
                   <div className="truncate text-xs text-muted-foreground">{u.email ?? "-"}</div>
                 </div>
-                <div className="shrink-0 text-right text-xs capitalize text-muted-foreground">
-                  <div>{u.role ?? "No role"}</div>
-                  <div>{u.status}</div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <div className="flex h-8 w-14 items-center justify-center rounded border bg-muted/20 px-1">
+                    {u.signature_url ? (
+                      <img
+                        src={u.signature_preview_url ?? u.signature_url}
+                        alt=""
+                        className="max-h-6 max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">None</span>
+                    )}
+                  </div>
+                  <div className="text-right text-xs capitalize text-muted-foreground">
+                    <div>{u.role ?? "No role"}</div>
+                    <div>{u.status}</div>
+                  </div>
                 </div>
               </div>
             )}
@@ -503,8 +602,18 @@ function UsersPage() {
                     </div>
                   </>
                 ) : null}
-                <div className="flex items-center justify-between gap-3 pt-2 text-sm">
-                  <span className="text-muted-foreground">Signature</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-sm">
+                  <div className="flex h-10 w-24 items-center justify-center rounded border bg-muted/20 px-1.5">
+                    {u.signature_url ? (
+                      <img
+                        src={u.signature_preview_url ?? u.signature_url}
+                        alt=""
+                        className="max-h-8 max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">No signature</span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     <label className="inline-flex">
                       <Input
@@ -533,6 +642,7 @@ function UsersPage() {
               </>
             )}
           />
+          )}
         </div>
         <div className="hidden w-full min-w-0 md:block">
           <Table className="w-full table-fixed">
